@@ -2757,45 +2757,6 @@ function buildStory(s){
    metrics(1134,[[stamp(times[0].d),'first time'],[stamp(times.at(-1).d),'last time'],[num(distinct),distinct===1?'day':'different days']],81);footer(user)
   })
  }
- if(s.active>1)add('Calendar',6,1,t=>{
-  start('You showed up on');
-  unit(count(s.active,t),'days',484,244);
-  heat(s,561,ease((t-.45)/1.95));
-  const mx=s.days[s.topDates[0]],dates=s.topDates.map(i=>stamp(new Date(year,0,1+i)));
-  const str=dates.length<=2?dates.join(' and '):'';
-  if(dates.length===1){
-   say('Your busiest day was '+str,845,48);
-   ann('You took '+plural(mx,'test')+' that day',911)
-  }else if(dates.length===2){
-   say(str+' tied for busiest day',845,47);
-   ann('You took '+plural(mx,'test')+' on each day',911)
-  }else if(dates.length===s.active){
-   say('Every active day had the same count',845,46);
-   ann(plural(mx,'test')+' per day',911)
-  }else{
-   say(plural(dates.length,'day')+' tied for busiest day',845,46);
-   ann(plural(mx,'test')+' on each of those days',911)
-  }
-  grid(979);
-  let busy=s.topMonths.length===1?months[s.topMonths[0]]:s.topMonths.length===2?s.topMonths.map(i=>months[i]).join(' & '):s.topMonths.length+' tied';
-  metrics(1128,[[plural(s.streak,'day'),'longest streak'],[busy,'busiest month'+(s.topMonths.length>1?'s':'')],[num(s.mo[s.topMonths[0]]),s.topMonths.length>1?'tests each':'tests that month']],78);
-  footer(user)
- });
- if(s.n>=4&&s.hours.filter(Boolean).length>1)add('After hours',5.5,0,t=>{
-  const h=s.topHours[0],v=s.hours[h],many=s.topHours.length>1;
-  start(many?'One of your busiest hours began at':'Your busiest hour began at');
-  let hourStr=clock(h).split(' ');let hh=big(hourStr[0],57,491,266,fg,526);big(hourStr[1],86+hh,491,231,fg,406);
-  say(plural(v,'test')+' between '+clock(h)+' and '+clock((h+1)%24)+'.',591,49);
-  s.hours.forEach((v,i)=>{
-   let p=ease((t-.25-i*.047)/.73),x=65+i*39.7,height=267*v/s.hours[h]*p;
-   for(let j=0;j<height;j+=11)rect(x,904-j,32,8,i===h?accent:fg,2);
-   if(i%6===0)txt(clock(i),x,955,26,dim)
-  });
-  grid(1015);
-  const hhTests=n.filter(a=>a.d.getHours()===h);
-  metrics(1140,[[fix(mean(hhTests,'w')),'avg wpm then'],[fix(bestOf(hhTests).w),'best wpm then'],[fix(mean(hhTests,'a'))+'%','avg accuracy then']],73);
-  footer(user)
- });
  if(s.picked){
   const q=s.picked,text=s.quote?.text,excerpt=text?'“'+text+'”':fmtTime(q.sec);
   add('Quote',6,1,t=>{
@@ -2830,7 +2791,10 @@ function buildStory(s){
   if(lines.length>4){lines=lines.slice(0,4);lines[3]=lines[3].trimEnd()+'…”'}
   return lines
  }
- if(s.restarts>0)add('One more try',5,0,t=>{
+ // Every saved row represents one attempt in addition to its recorded restarts.
+ // Compare counts before rounding. Incomplete seconds cannot establish a test count.
+ const showRetries=s.restarts!=null && (s.restarts+s.early)*4>=s.n;
+ if(showRetries&&s.restarts>0)add('One more try',5,0,t=>{
   start('Monkeytype counted');
   big(count(s.restarts,t),56,524,283,fg,949);
   say(s.restarts===1?'restart this year.':'restarts this year.',625,63);
@@ -2843,7 +2807,7 @@ function buildStory(s){
       'You completed '+num(first)+' of '+num(s.n)+' tests on the first try.',1159,48);
   footer(user)
  });
- if(s.restarts&&r.r>=25&&s.all.length>=2&&!r.early)add('The rematch',5,1,t=>{
+ if(showRetries&&r.r>=25&&s.all.length>=2&&!r.early)add('The rematch',5,1,t=>{
   start('Your longest restart streak.');
   big(count(r.r,t),54,555,300,fg,949);
   say('restarts in a row.',665,61);
@@ -2856,7 +2820,7 @@ function buildStory(s){
   say('You broke the streak on '+stamp(r.d)+' at '+time+'.',1081,48);
   ann(r.inc>0?fmtTime(r.inc)+' spent on those attempts.':plural(s.n,'test')+' completed this year.',1170);footer(user)
  });
- if(s.inc>0&&s.n>=2)add('Where time went',5.5,0,t=>{
+ if(showRetries&&s.inc>0&&s.n>=2)add('Where time went',5.5,0,t=>{
   start('Of your recorded test time,');
   let fraction=s.inc/(s.inc+s.sec+s.earlyTime),v=fraction*100;
   let value=v<.1?'<0.1':v>99.9?'>99.9':(v*ease(t/1.3)).toFixed(1);
@@ -2943,7 +2907,7 @@ function soundTrack(mux,raw){
   const length=((raw[i+3]&3)<<11)|(raw[i+4]<<3)|(raw[i+5]>>5);
   if(length<7)break;list.push(raw.subarray(i+7,i+length));i+=length
  }
- const original={"Opening":0,"Peak speed":3.5,"At speed":8.5,"All results":14.0,"Modes":19.5,"Your main mode":25.5,"The climb":31.5,"Déjà vu":37.0,"Calendar":42.0,"After hours":48.0,"Quote":53.5,"One more try":59.5,"The rematch":64.5,"Where time went":69.5,"By the numbers":75.0,"Share card":80.0};
+ const original={"Opening":0,"Peak speed":3.5,"At speed":8.5,"All results":14.0,"Modes":19.5,"Your main mode":25.5,"The climb":31.5,"Déjà vu":37.0,"Quote":53.5,"One more try":59.5,"The rematch":64.5,"Where time went":69.5,"By the numbers":75.0,"Share card":80.0};
  let count=0,elapsed=0;
  for(let scene of sections){
   const scale=44100/1024,offset=Math.round((original[scene.title]??8)*scale)+1;
