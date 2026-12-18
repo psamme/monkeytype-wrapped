@@ -1,0 +1,8 @@
+2026 fan recap for Monkeytype
+Independent project. No endorsement or affiliation with Monkeytype is claimed.
+The generator runs locally in a browser. Serve index.html, music.aac, quotes.json and these notices from the same directory on a static HTTPS host. The full generator logic is included in index.html.
+
+Logo SVG paths, theme values and quote catalog source
+https://github.com/monkeytypegame/monkeytype/tree/c42c0311532b84fa892cc46b72fab4a700f3dc13
+Repository license included as MONKEYTYPE-LICENSE.txt. The logo is drawn on the canvas. Palettes are converted to color arrays. Quote text is shortened and grouped by language. Quote authors and source works retain their own rights. No trademark permission is asserted.
+Font, fflate and mp4-muxer licenses are embedded in index.html.
