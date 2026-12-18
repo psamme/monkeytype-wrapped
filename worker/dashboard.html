@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wrapped analytics</title>
+<link rel="icon" href="/favicon.png">
+<style>
+/*fonts*/
+*{box-sizing:border-box}body{--ink:#e1decd;--muted:#b2b3ab;--gold:#f4c82f;--bg:#27292c;--panel:#303236;--line:#44464a;background:var(--bg);color:var(--ink);font:1rem/1.5 mono,monospace;margin:auto;padding:30px 4vw 60px;max-width:1370px}
+header,.row,nav,.group{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between;flex-wrap:wrap}header{margin-bottom:30px}.brand{font:1.2rem logo,sans-serif;letter-spacing:-.06em}.brand img{width:34px}small,.note,footer{font-size:.875rem;color:var(--muted)}h1,h2,h3,b,p{margin:0;font-weight:400}h1{font:clamp(3rem,6vw,5.2rem)/1.25 big,sans-serif;letter-spacing:-.018em}h2{font:1.32rem logo,sans-serif;letter-spacing:-.04em;margin-bottom:13px}b,.good,.gold{color:var(--gold)}button,a{color:inherit}button{border:none;font:inherit;font-size:.875rem;background:#393c40;border-radius:7px;padding:9px 13px;cursor:pointer}button:is(:hover,:focus-visible),button[aria-pressed=true]{color:#27292c;background:var(--gold)}nav{gap:5px}a{text-underline-offset:4px}
+section{margin:19px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:var(--panel);padding:23px;border-radius:16px;min-width:0}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:28px 0 16px}.stat{display:flex;flex-direction:column;gap:5px;padding:2px 18px;border-left:1px solid var(--line)}.stat:first-child{padding-left:0;border:0}.stat strong{font:clamp(2.1rem,4vw,3.6rem)/1.3 big,sans-serif;letter-spacing:.01em}.stat:first-child strong{color:var(--gold)}.stat span{font-size:.93rem}
+#chart{display:flex;gap:clamp(1px,.35vw,6px);height:190px;align-items:end;margin:17px 0 8px;border-bottom:1px solid #777871;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--line) calc(25% - 1px),var(--line) 25%)}.bar{flex:1;align-content:end;height:100%;min-width:0;padding:0;background:none;border-radius:0;display:flex;align-items:end}.bar:is(:hover,:focus-visible){background:#ffffff10}.bar i{display:flex;align-items:end;background:#70736e;width:100%;border-radius:3px 3px 0 0}.bar em{width:100%;background:var(--gold);border-radius:3px 3px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:10px 0 10px 6px;font-weight:400;border-bottom:1px solid var(--line)}th{font-size:.81rem;color:var(--muted)}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border:0}
+.rail{height:7px;background:#424449;margin:7px 0 16px;border-radius:5px}.rail i{height:100%;display:block;background:var(--gold);border-radius:5px}.links{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}footer{margin-top:25px}#readout{font-size:.89rem;min-height:24px}#status{margin:5px 0 12px}summary{cursor:pointer}details p{margin-top:8px}.err{color:#ff976d}
+@media(max-width:940px){.stats{grid-template-columns:repeat(3,1fr);row-gap:20px}.stat:nth-child(4){border:0;padding-left:0}.grid{grid-template-columns:1fr}}
+@media(max-width:600px){body{padding:18px 15px 40px}header{margin-bottom:20px}.stats{grid-template-columns:1fr 1fr}.stat:nth-child(odd),.stat:nth-child(4){border:0;padding:0}.stat:nth-child(even){padding:0 0 0 9px;border-left:1px solid var(--line)}.panel{padding:16px}table{font-size:.81rem}th{font-size:.75rem}.brand{font-size:1rem}button{padding:8px 11px}.stat span,.row{font-size:.875rem}.brand img{width:26px}#chart{height:128px}#readout{min-height:42px}}
+</style></head>
+<body>
+<header><div class="brand group"><img src="/favicon.png" alt="">monkeytype wrapped</div><small>owner analytics</small></header>
+<div class="row"><h1>Site activity</h1><nav aria-label="Date range"><button data-days="1">24h</button><button data-days="7" aria-pressed="true">7d</button><button data-days="30">30d</button><button data-days="90">90d</button><button id="refresh">Refresh</button></nav></div>
+<div id="status" role="status" class="note">Loading metrics…</div>
+<main hidden>
+<div id="stats" class="stats"></div>
+<section class="panel"><div class="row"><h2>Traffic &amp; creation</h2><div class="note">▰ Visits &nbsp; <b>▰ Made a Wrapped</b></div></div>
+<div id="readout"></div><div id="chart"></div><div class="row note" id="axis"></div></section>
+<div class="grid">
+<div class="panel"><h2>From visit to download</h2><div id="funnel"></div><small>Each step counts visits with that action at least once.</small></div>
+<div class="panel"><h2>Where people came from</h2><div id="source"></div><div class="note">Copy a tagged link for each audience. Visits count when the generator loads.</div><div class="links" id="links"></div></div>
+<div class="panel"><h2>Speed</h2><div id="timing"></div><small>FCP measures when content first appears. LCP measures when the largest element appears. 75% of samples fall at or below p75.</small></div>
+<div class="panel"><h2>Screen width</h2><div id="devices"></div><small>Based on the initial browser window size.</small></div>
+<div class="panel"><h2>Clicks &amp; actions</h2><div id="actions"></div></div>
+<div class="panel"><h2>Creation &amp; downloads</h2><div id="exports"></div></div>
+</div></main>
+<footer><details><summary>How these numbers work</summary>
+<p>Each page load is one visit. Visitors are estimated by random browser IDs that reset after 30 days. Different devices, storage settings, blocked analytics, bots and repeat visits can affect totals. Creators are distinct browser IDs that generated a recap. Sources use link tags first, then the referring site. Direct includes unknown sources.</p>
+<p>Active time counts focused, visible time, pausing after one minute without input unless the story is playing. Load measures navigation through the browser load event. First recap measures the first successful import per visit. Downloads count files handed to the browser. Playback starts include resumes.</p>
+<p>Visits are grouped by start time in UTC. The last interval is in progress. Reports refresh every minute. Action totals include repeats. No CSV contents, names or individual typing stats are recorded here.</p>
+</details></footer>
+<script>
+const get=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),pct=(n,t)=>t?(100*n/t).toFixed(1)+'%':'—';
+const time=n=>!n?'—':n<1000?n+' ms':(n/1000).toFixed(2)+' s';
+const duration=n=>n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s';
+let days=7,sequence=0;
+const names={x:'X',friends:'Friends',share:'Site copies',instagram:'Instagram',reddit:'Reddit',discord:'Discord',direct:'Direct',other:'Other',search:'Search',monkeytype:'Monkeytype',small:'Under 600px',medium:'600–1023px',large:'1024px+'};
+function table(id,headers,rows){
+ const row=(r,t)=>'<tr>'+r.map(x=>'<'+t+'>'+x+'</'+t+'>').join('')+'</tr>';
+ get(id).innerHTML=rows.length?'<table>'+(headers?row(headers,'th'):'')+rows.map(r=>row(r,'td')).join('')+'</table>':'<p class="note">No visits in this period.</p>'
+}
+function render(d){
+ document.querySelector('main').hidden=false;
+ get('status').textContent=fmt(d.recent)+' seen in the last minute · Updated '+new Date(d.now*1000).toLocaleTimeString();
+ get('stats').innerHTML=[
+ ['Visitors',fmt(d.people),'estimated browsers'],['Visits',fmt(d.visits),'page loads'],['Creators',fmt(d.users),d.people?pct(d.users,d.people)+' of visitors':'unique browsers'],['Active time',d.visits?duration(Math.round(d.duration/d.visits)):'—','average per visit'],['Page load',time(d.times[0].median),'median']
+ ].map(([k,v,s])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong><small>'+s+'</small></div>').join('');
+ const date=slot=>new Date(slot*d.step*1000).toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC',...(d.step===3600?{hour:'numeric'}:{})});
+ const peak=Math.max(1,...d.chart.map(x=>x.visits)),n=d.step===3600?24:days;
+ get('chart').replaceChildren();
+ for(let i=0;i<n;i++){
+  const slot=i+d.first,r=d.chart.find(x=>x.slot===slot)||{visits:0,creators:0};
+  const bar=document.createElement('button');bar.className='bar';
+  const label=date(slot)+' UTC · '+fmt(r.visits)+' visits · '+fmt(r.creators)+' made a Wrapped';
+  bar.setAttribute('aria-label',label);
+  bar.onmouseenter=bar.onfocus=bar.onclick=()=>get('readout').textContent=label;
+  bar.innerHTML='<i style="height:'+100*r.visits/peak+'%"><em style="height:'+100*r.creators/Math.max(r.visits,1)+'%"></em></i>';
+  get('chart').append(bar);if(i===n-1)bar.onfocus()
+ }
+ get('axis').innerHTML='<span>'+date(d.first)+'</span><span>'+date(d.first+n-1)+'</span>';
+ get('funnel').innerHTML=[['Opened site',d.visits],['Tried an import',d.imports],['Made a Wrapped',d.creators],['Downloaded',d.exports]].map(([k,v])=>'<div class="row">'+k+'<span>'+fmt(v)+' &nbsp; <b>'+pct(v,d.visits)+'</b></span></div><div class="rail"><i style="width:'+100*v/Math.max(1,d.visits)+'%"></i></div>').join('');
+ for(const [id,rows,k] of [['source',d.source,'source'],['devices',d.device,'device']])table(id,[k==='source'?'Source':'Width','Visits','Made','Saved'],rows.map(x=>[names[x[k]]||'Other',fmt(x.visits),fmt(x.creators),fmt(x.exports)]));
+ table('timing',['Metric','Median','p75','Samples'],d.times.map((x,i)=>[['Page load','FCP','LCP','First recap'][i],time(x.median),time(x.p75),fmt(x.samples)]));
+ table('actions',null,[['Monkeytype links',d.account],['Site link copies',d.copied],['Playback starts',d.play],['Reached the end',d.end_play],['Share card clicks',d.card],['Theme changes',d.theme]].map(([k,n])=>[k,fmt(n)]));
+ table('exports',null,[['File imports',d.files],['Pasted imports',d.paste],['Recaps generated',d.made],['PNG downloads',d.png],['ZIP downloads',d.zip],['MP4 downloads',d.mp4],['Import errors',d.failed],['Export errors',d.export_error]].map(([k,n])=>[k,fmt(n)]))
+}
+async function refresh(){
+ const seq=++sequence;
+ try{
+  const r=await fetch('/analytics/data?days='+days,{cache:'no-store'});
+  if(r.status===401||r.status===403){location.reload();return}
+  if(!r.ok)throw Error();
+  const d=await r.json();if(seq===sequence)render(d)
+ }catch{if(seq===sequence)get('status').textContent='Could not update analytics. Try Refresh.'}
+}
+for(const src of ['friends','x','discord','reddit','instagram']){
+ const b=document.createElement('button'),label='Copy '+names[src];b.textContent=label;
+ b.onclick=async()=>{const url='https://monkeytypewrapped.com/?src='+src;
+ try{await navigator.clipboard.writeText(url);b.textContent='Copied!';setTimeout(()=>b.textContent=label,1600)}catch{prompt('Copy this link',url)}};
+ get('links').append(b)
+}
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=Number(b.dataset.days);document.querySelectorAll('[data-days]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelector('main').hidden=true;get('status').textContent='Loading metrics…';refresh()});
+get('refresh').onclick=refresh;setInterval(()=>{if(!document.hidden)refresh()},60000);refresh();
+</script></body></html>

@@ -5,7 +5,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Monkeytype Wrapped 2026">
 <meta property="og:description" content="Your year in keystrokes. Make your own video and cards from your results CSV. Independent fan project.">
-<meta property="og:image" content="https://monkeytypewrapped.psamm.chatgpt.site/cover.jpg">
+<meta property="og:image" content="https://monkeytypewrapped.com/cover.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -334,7 +334,7 @@ aside{width:clamp(340px,31vw,450px)}
 body,main{min-width:0}body{grid-template-columns:minmax(0,1fr)}
 @media(min-width:801px){main:not(.full) article{width:min(51vw,calc(80dvh - 96px),800px);flex:0 1 auto}aside{min-width:340px;flex-shrink:0}}
 @media(max-width:800px){body:not(.has-results) main{display:flex;flex-direction:column;gap:12px}body:not(.has-results) article{width:min(100%,520px);overflow:hidden;height:clamp(144px,43vw,224px);position:relative;border-radius:6px}body:not(.has-results) canvas{position:absolute;top:-7%;width:100%}body:not(.has-results) #progress,body:not(.has-results) .tiny{display:none}}
-</style></head><body><main><article>
+</style><link rel="canonical" href="https://monkeytypewrapped.com/"><script defer src="/pulse.js"></script><style>#privacy{font-size:13px;line-height:1.55;margin:8px 0;color:var(--sub)}#tracking{font:inherit;padding:0;text-decoration:underline;color:var(--fg)}</style></head><body><main><article>
 <section><canvas width="1080" height="1350" tabindex="0" role="button" aria-label="Import your Monkeytype results"></canvas></section>
 <div id="progress"></div>
 <nav><span id="info"></span>
@@ -366,7 +366,7 @@ body,main{min-width:0}body{grid-template-columns:minmax(0,1fr)}
 <p><b>Quotes and settings</b> A random quote test is chosen once per import. If its language and ID match the bundled Monkeytype catalog, you’ll see an excerpt. Tests may have multiple settings. The CSV doesn’t identify individual mistyped words.</p>
 <p>Press Space to play, ← or → to skip, F to focus and Esc to exit focus. The player is silent. MP4 downloads include music.</p>
 <p>Unofficial fan project. Logo, palettes and quote data from <a href="https://github.com/monkeytypegame/monkeytype/tree/c42c0311532b84fa892cc46b72fab4a700f3dc13" target="_blank" rel="noopener">Monkeytype</a>. Fonts are Anton, Lexend Deca and Roboto Mono.</p></details>
-<p class="notice">Fan-made and independent. No affiliation with or endorsement by Monkeytype.</p></aside></main><div id="busy" hidden><span role="status" id="status">Preparing your download…</span><button id="cancel">Cancel</button></div><script>
+<p class="notice">Fan-made and independent. No affiliation with or endorsement by Monkeytype.</p><details id="privacy"><summary>Usage analytics &amp; privacy</summary><p>Your CSV, name and results stay in your browser. We measure visits, referral categories, screen size groups, actions, active time and speed. A random browser ID resets after 30 days. Reports cover up to 90 days. Turning analytics off stops future tracking here.</p><button id="tracking" type="button">Analytics settings</button></details></aside></main><div id="busy" hidden><span role="status" id="status">Preparing your download…</span><button id="cancel">Cancel</button></div><script>
 /* MIT License
 
 Copyright (c) 2026 Arjun Barrett
@@ -3003,12 +3003,13 @@ async function saveSet(video){
    if(cancelled)return;
    download(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),'Monkeytype-2026-Cards.zip')
   }
-  message.textContent='Download ready.';
- }catch(e){message.textContent=e.message?.startsWith('MP4')?e.message:'Export failed. Try saving individual PNGs or opening this file in Chrome.';console.error(e)}
+  trackAction(video?'mp4':'zip');message.textContent='Download ready.';
+ }catch(e){trackAction('export_error');message.textContent=e.message?.startsWith('MP4')?e.message:'Export failed. Try saving individual PNGs or opening this file in Chrome.';console.error(e)}
  finally{if(encoder&&encoder.state!=='closed')encoder.close();surface.width=0;exporting=false;$('main').inert=false;$('#busy').hidden=true;draw();if(cancelled)message.textContent='Export canceled.'}
 }
 $('#movie').onclick=()=>saveSet(true);$('#zip').onclick=()=>saveSet(false);$('#cancel').onclick=()=>cancelled=true;
 
+function trackAction(detail){window.dispatchEvent(new CustomEvent('wrapped-action',{detail}))}
 let current=0,time=0,playing=false,last=0,ended=false,raf=0,loaded=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rest(i){return i===0?1.43:sections[i].length-.53}
@@ -3029,7 +3030,7 @@ function tick(now){
  if(now-last<1000/30-1){raf=requestAnimationFrame(tick);return}
  time+=Math.min(.15,(now-last)/1000);last=now;
  if(time>=sections[current].length){
-  if(current===sections.length-1){playing=false;ended=true;time=rest(current)}else{current++;time=0}
+  if(current===sections.length-1){playing=false;ended=true;trackAction('end_play');time=rest(current)}else{current++;time=0}
   update()
  }
  draw();if(playing)raf=requestAnimationFrame(tick)
@@ -3040,7 +3041,7 @@ function jump(i){
 function toggle(){
  if(!loaded)return;
  if(playing){playing=false;cancelAnimationFrame(raf);if(time>sections[current].length-.34)time=rest(current)}
- else{if(ended){current=0;ended=false}if(time===rest(current))time=0;playing=true;last=performance.now();raf=requestAnimationFrame(tick)}
+ else{if(ended){current=0;ended=false}if(time===rest(current))time=0;playing=true;trackAction('play');last=performance.now();raf=requestAnimationFrame(tick)}
  draw();update()
 }
 function style(skip=false){
@@ -3077,9 +3078,9 @@ async function boot(){
   const b=$('#shareSite');
   try{
    if(!navigator.clipboard)throw Error();
-   await navigator.clipboard.writeText(location.origin+location.pathname);
-   b.textContent='Link copied';setTimeout(()=>b.textContent='Copy site link',2100)
-  }catch{window.prompt('Copy the generator link',location.origin+location.pathname)}
+   await navigator.clipboard.writeText('https://monkeytypewrapped.com/?src=share');
+   trackAction('copied');b.textContent='Link copied';setTimeout(()=>b.textContent='Copy site link',2100)
+  }catch{window.prompt('Copy the generator link','https://monkeytypewrapped.com/?src=share')}
  };
  $('#shareSite').hidden=!true;
  $('#theme').onchange=style;$('#name').oninput=()=>{user=clean($('#name').value)||'my year';if(loaded)draw()};
@@ -3123,22 +3124,22 @@ async function boot(){
    result.quote=quoteFor(result.picked)
   }
   if(personal&&$('#name').value==='')$('#name').value='';
-  load(null,false,result);status.textContent='';$('#import').textContent='Replace results';$('#paste').open=false;$('#raw').value='';
+  load(null,false,result);trackAction('made');status.textContent='';$('#import').textContent='Replace results';$('#paste').open=false;$('#raw').value='';
   if(innerWidth<801)window.scrollTo(0,0)
  }
- function error(e){$('#message').textContent=e.message+(loaded?' Your previous recap is still here.':'')}
+ function error(e){trackAction('failed');$('#message').textContent=e.message+(loaded?' Your previous recap is still here.':'')}
  async function importFiles(files){
-  if(!files?.length||exporting)return;
+  if(!files?.length||exporting)return;trackAction('files');
   let id=++loadId;
   try{let data=await Promise.all(Array.from(files,f=>f.text()));if(id===loadId)await accept(data,id)}catch(e){if(id===loadId)error(e)}
  }
- $('#apply').onclick=async()=>{if(exporting)return;let id=++loadId;try{await accept($('#raw').value,id)}catch(e){if(id===loadId)error(e)}};
+ $('#apply').onclick=async()=>{if(exporting)return;trackAction('paste');let id=++loadId;try{await accept($('#raw').value,id)}catch(e){if(id===loadId)error(e)}};
  $('#file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
  window.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')};
  window.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('drag')};
  window.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');importFiles(e.dataTransfer.files)};
- $('#card').onclick=()=>{if(playing)toggle();jump(current===sections.length-1?0:sections.length-1)};
- $('#save').onclick=()=>{let i=current;render(i,rest(i));let a=document.createElement('a');a.download='Monkeytype-2026-'+sections[i].title.replaceAll(' ','-')+'.png';a.href=canvas.toDataURL();a.click();draw()};
+ $('#card').onclick=()=>{if(current!==sections.length-1)trackAction('card');if(playing)toggle();jump(current===sections.length-1?0:sections.length-1)};
+ $('#save').onclick=()=>{let i=current;render(i,rest(i));let a=document.createElement('a');a.download='Monkeytype-2026-'+sections[i].title.replaceAll(' ','-')+'.png';a.href=canvas.toDataURL();a.click();trackAction('png');draw()};
  window.onkeydown=e=>{if(exporting){if(e.key==='Escape')cancelled=true;return}if(e.target===canvas&&['Enter',' '].includes(e.key)){e.preventDefault();canvas.click();return}if(!loaded||['SELECT','INPUT','TEXTAREA','SUMMARY','A'].includes(e.target.tagName)||e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return;
  if(e.key==='ArrowLeft')jump(current-1);else if(e.key==='ArrowRight')jump(current+1);else if(e.key===' '||e.key==='Enter')toggle();else if(e.key==='f')$('#expand').click();else if(e.key==='Escape')$('main').classList.remove('full');else return;e.preventDefault()};
  window.ready=true
